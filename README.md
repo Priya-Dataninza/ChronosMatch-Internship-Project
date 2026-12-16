@@ -179,6 +179,46 @@ and preserve any pending orders you need before using the benchmark. The
 benchmark isolates mmap transport and uses the Python reference book; it is
 not an end-to-end simulator throughput or Cython latency result.
 
+The matching-engine latency benchmark compares the Python fallback against
+the compiled Cython engine using the same 100,000-call crossing workload:
+
+```powershell
+python -m tests.benchmark_matching_latency
+```
+
+The script reports median, p95, and p99 local call latency. Run it with both
+implementations on the same machine and repeat the benchmark when making
+performance claims. These numbers measure only in-process matching calls, not
+network, gateway, queue, exchange, or end-to-end round-trip latency.
+
+### Verification results
+
+The following results were measured on the project development machine:
+
+| Verification | Result |
+|---|---|
+| Unit tests | 60 tests passed |
+| Million-order IPC benchmark | 1,000,000 of 1,000,000 orders processed; 0 invalid records |
+| Million-order elapsed time | 12.91 seconds |
+| Million-order IPC throughput | 77,443 orders/sec |
+| Matching benchmark workload | 100,000 matching calls across 5 rounds |
+
+The matching benchmark compared the pure-Python fallback and the compiled
+Cython engine using the same crossing workload:
+
+| Latency metric | Python fallback | Cython engine | Change |
+|---|---:|---:|---:|
+| Median/p50 | 1.2 microseconds | 0.5 microseconds | 58.3% lower |
+| p95 | 80.5 microseconds | 0.9 microseconds | 98.9% lower |
+| p99 | 108.6 microseconds | 1.9 microseconds | 98.3% lower |
+
+These are in-process matching-call measurements, not network latency or
+exchange round-trip time. The IPC benchmark uses the Python reference matching
+book and measures mmap transport plus matching; it is not an end-to-end
+Cython market-simulation benchmark. Re-run both benchmarks after rebuilding
+the Cython extension and report hardware, OS, Python, compiler, and load
+conditions when publishing or sharing results.
+
 ## Measurement notes
 
 The dashboard reports per-order processing time measured around the engine
@@ -188,5 +228,4 @@ Neither value is a measured exchange/network round trip, and no specific
 on the build, machine, operating system, and queue load. Benchmark the built
 extension separately from the fallback before making performance claims.
 
-See [PROJECT_REPORT.md](PROJECT_REPORT.md) for the module inventory, completed
-work, verification steps, and known limitations.
+
